@@ -1,0 +1,18 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+
+# Environment / secrets
+.env
+.env.local
+.env.*.local
+
+# Runtime data (lowdb JSON stores, generated at runtime)
+BE/data/
+
+# Editor / OS
+.DS_Store
+*.log

@@ -1,0 +1,34 @@
+{
+  "checkInDate": "2026-08-20",
+  "checkOutDate": "2026-08-22",
+  "guests": 2,
+  "hotels": [
+    {
+      "hotelCode": "E1001",
+      "name": "Hotel Sunshine",
+      "roomType": "Deluxe Room",
+      "board": "Room Only",
+      "currency": "EUR",
+      "netPrice": 120.00,
+      "availability": 5
+    },
+    {
+      "hotelCode": "E1002",
+      "name": "Ocean Breeze Resort",
+      "roomType": "Superior Room",
+      "board": "Half Board",
+      "currency": "EUR",
+      "netPrice": 145.50,
+      "availability": 3
+    },
+    {
+      "hotelCode": "E1003",
+      "name": "Palm Garden Inn",
+      "roomType": "Standard Room",
+      "board": "Room Only",
+      "currency": "EUR",
+      "netPrice": 89.00,
+      "availability": 10
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "erin",
+    "type": "erin",
+    "label": "Avanti Connector",
+    "enabled": false
+  },
+  {
+    "id": "resfinity",
+    "type": "resfinity",
+    "label": "Resfinity Connector",
+    "enabled": true
+  },
+  {
+    "id": "travelgate",
+    "type": "travelgate",
+    "label": "Travelgate Connector",
+    "enabled": false
+  },
+  {
+    "id": "leaderstay",
+    "type": "leaderstay",
+    "label": "Leaderstay Connector",
+    "enabled": false
+  },
+  {
+    "id": "tts",
+    "type": "tts",
+    "label": "ERIN Connector",
+    "enabled": true
+  }
+]
