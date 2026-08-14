@@ -6,6 +6,7 @@ import bookingRouter from "./routes/booking.js";
 import adminRouter from "./routes/admin.js";
 import archiveRouter from "./routes/archive.js";
 import logsRouter from "./routes/logs.js";
+import locationsRouter from "./routes/locations.js";
 
 const app = express();
 
@@ -19,6 +20,7 @@ app.use("/api", bookingRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/admin", archiveRouter);
 app.use("/api/logs", logsRouter);
+app.use("/api/locations", locationsRouter);
 
 app.use((err, req, res, next) => {
   console.error(err);

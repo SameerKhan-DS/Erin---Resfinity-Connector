@@ -49,6 +49,20 @@ function metersToLabel(meters) {
   return meters >= 1000 ? `${(meters / 1000).toFixed(1)} km` : `${meters} m`;
 }
 
+// Erin's search API rejects every geographic-area filter field we've tried
+// (see erin.js) with a bare 400, so location filtering happens here instead:
+// fetch unfiltered (all destinations), then keep only documents whose
+// country/region/resort matches what was selected. Each villa document
+// already carries this in countryName/countryRegionName/resortName, so this
+// costs nothing extra to fetch.
+function matchesLocation(doc, location) {
+  if (!location) return true;
+  const needle = location.trim().toLowerCase();
+  return [doc.countryRegionName, doc.resortName, doc.countryName].some(
+    (value) => value && value.trim().toLowerCase() === needle
+  );
+}
+
 function buildDetails(doc) {
   return {
     location: {
@@ -103,6 +117,7 @@ export function erinTransform(raw, params = {}) {
   const documents = raw?.contentDocumentsAndAggregations?.documents ?? [];
 
   const hotels = documents
+    .filter((doc) => matchesLocation(doc, params.location))
     .map((doc) => {
       const priced = pickVillaPrice(doc, params.checkIn);
       if (!priced) return null;

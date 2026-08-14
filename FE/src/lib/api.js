@@ -29,4 +29,6 @@ export const api = {
   cancelBooking: (id) => request(`/booking/cancel/${id}`, { method: "POST" }),
 
   listLogs: () => request("/logs"),
+
+  listLocations: () => request("/locations"),
 };

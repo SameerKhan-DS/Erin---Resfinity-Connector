@@ -1,16 +1,17 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Topbar from "../layout/Topbar.jsx";
 import StatCard from "../components/StatCard.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
 import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
 import PipelineFlow from "../components/PipelineFlow.jsx";
+import PipelineFlowSkeleton from "../components/PipelineFlowSkeleton.jsx";
 import Pagination from "../components/Pagination.jsx";
 import { MapPinIcon, UsersIcon, CalendarIcon, SearchIcon } from "../components/icons.jsx";
 import { api } from "../lib/api.js";
 
 const defaultForm = {
-  location: "Corfu",
+  location: "",
   guests: 2,
   checkIn: "2026-08-20",
   checkOut: "2026-08-22",
@@ -40,6 +41,14 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [page, setPage] = useState(1);
+  const [locationGroups, setLocationGroups] = useState([]);
+
+  useEffect(() => {
+    api
+      .listLocations()
+      .then((res) => setLocationGroups(res.destinations ?? []))
+      .catch(() => {});
+  }, []);
 
   async function handleSearch(e) {
     e.preventDefault();
@@ -85,11 +94,22 @@ export default function Dashboard() {
         className="rounded-2xl border border-slate-200 bg-white shadow-sm p-2 mb-6 flex flex-col sm:flex-row items-stretch divide-y sm:divide-y-0 sm:divide-x divide-slate-100"
       >
         <SearchField icon={MapPinIcon} label="Location">
-          <input
-            className={fieldInputClass}
+          <select
+            className={`${fieldInputClass} cursor-pointer`}
             value={form.location}
             onChange={(e) => setForm({ ...form, location: e.target.value })}
-          />
+          >
+            <option value="">All destinations</option>
+            {locationGroups.map((group) => (
+              <optgroup key={group.country} label={group.country}>
+                {group.regions.map((region) => (
+                  <option key={region} value={region}>
+                    {region}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
         </SearchField>
         <SearchField icon={UsersIcon} label="Guests">
           <input
@@ -131,11 +151,14 @@ export default function Dashboard() {
       {error && <p className="text-sm text-red-600 -mt-4 mb-6">{error}</p>}
 
       {loading && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <PropertyCardSkeleton key={i} />
-          ))}
-        </div>
+        <>
+          <PipelineFlowSkeleton />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <PropertyCardSkeleton key={i} />
+            ))}
+          </div>
+        </>
       )}
 
       {result && !loading && (

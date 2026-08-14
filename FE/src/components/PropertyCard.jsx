@@ -4,7 +4,12 @@ export default function PropertyCard({ hotel, onSelect }) {
   const stars = hotel.categories?.[0] ?? 0;
   const details = hotel.details;
   const coverImage = details?.images?.[0];
-  const locationLabel = [details?.location?.resort, details?.location?.country].filter(Boolean).join(", ");
+  // Erin's cards show resort + country (region is a bit much for a compact
+  // card); Resfinity's mock only ever sets region, so fall back to that.
+  const locationLabel =
+    [details?.location?.resort, details?.location?.country].filter(Boolean).join(", ") ||
+    details?.location?.region ||
+    "";
 
   return (
     <button

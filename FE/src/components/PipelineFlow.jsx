@@ -1,13 +1,29 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import InfoTooltip from "./InfoTooltip.jsx";
 import JsonPanel from "./JsonPanel.jsx";
 import { ArchiveIcon, CogIcon, GridIcon, CheckBadgeIcon, ChevronDownIcon } from "./icons.jsx";
 
 const STAGE_ICON = { raw: ArchiveIcon, canonical: CogIcon, aggregated: GridIcon, unified: CheckBadgeIcon };
 
+// Default to the Erin connector's raw response stage; fall back to whichever
+// connector actually responded if Erin isn't one of them (e.g. disabled).
+function defaultActiveKey(result) {
+  const connectors = result?.pipeline?.connectors ?? [];
+  const erin = connectors.find((c) => c.connectorId === "erin");
+  const target = erin ?? connectors[0];
+  return target ? `raw-${target.connectorId}` : null;
+}
+
 export default function PipelineFlow({ result }) {
-  const [activeKey, setActiveKey] = useState(null);
+  const [activeKey, setActiveKey] = useState(() => defaultActiveKey(result));
   const [collapsed, setCollapsed] = useState(false);
+
+  // Every new search should re-open Data Flow with the Erin stage selected,
+  // not just carry over whatever the user last had expanded.
+  useEffect(() => {
+    setActiveKey(defaultActiveKey(result));
+    setCollapsed(false);
+  }, [result]);
 
   const stages = [
     ...result.pipeline.connectors.map((c) => ({
@@ -66,12 +82,12 @@ export default function PipelineFlow({ result }) {
 
       {!collapsed && (
         <>
-          <div className="flex items-center gap-1.5 overflow-x-auto mt-4 -mx-1 px-1 pb-1">
+          <div className="flex items-center gap-1.5 overflow-x-auto scroll-smooth snap-x snap-proximity mt-4 -mx-1 px-1 pb-1">
             {stages.map((stage, i) => {
               const Icon = STAGE_ICON[stage.type];
               const isActive = stage.key === activeKey;
               return (
-                <div key={stage.key} className="flex items-center gap-1.5 shrink-0">
+                <div key={stage.key} className="flex items-center gap-1.5 shrink-0 snap-start">
                   <button
                     onClick={() => setActiveKey(isActive ? null : stage.key)}
                     className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${

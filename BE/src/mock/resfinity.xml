@@ -7,6 +7,7 @@
     <hotel>
       <code>RH1001</code>
       <name>Hotel Sunshine</name>
+      <destination>Corfu</destination>
       <rates>
         <rate>
           <room_type>Deluxe Room</room_type>
@@ -20,6 +21,7 @@
     <hotel>
       <code>RH1002</code>
       <name>Ocean Breeze Resort</name>
+      <destination>Costa Del Sol</destination>
       <rates>
         <rate>
           <room_type>Superior Room</room_type>
@@ -33,6 +35,7 @@
     <hotel>
       <code>RH1003</code>
       <name>Sunset Bay Hotel</name>
+      <destination>Algarve</destination>
       <rates>
         <rate>
           <room_type>Family Room</room_type>
