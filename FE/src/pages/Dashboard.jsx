@@ -6,6 +6,8 @@ import PropertyCard from "../components/PropertyCard.jsx";
 import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
 import PipelineFlow from "../components/PipelineFlow.jsx";
 import PipelineFlowSkeleton from "../components/PipelineFlowSkeleton.jsx";
+import TransformSection from "../components/TransformSection.jsx";
+import TransformSectionSkeleton from "../components/TransformSectionSkeleton.jsx";
 import Pagination from "../components/Pagination.jsx";
 import { MapPinIcon, UsersIcon, CalendarIcon, SearchIcon } from "../components/icons.jsx";
 import { api } from "../lib/api.js";
@@ -152,6 +154,7 @@ export default function Dashboard() {
 
       {loading && (
         <>
+          <TransformSectionSkeleton />
           <PipelineFlowSkeleton />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
             {Array.from({ length: 8 }).map((_, i) => (
@@ -163,6 +166,7 @@ export default function Dashboard() {
 
       {result && !loading && (
         <>
+          <TransformSection result={result} />
           <PipelineFlow result={result} />
 
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">

@@ -17,13 +17,14 @@ function defaultActiveKey(result) {
 
 export default function PipelineFlow({ result }) {
   const [activeKey, setActiveKey] = useState(() => defaultActiveKey(result));
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
 
-  // Every new search should re-open Data Flow with the Erin stage selected,
-  // not just carry over whatever the user last had expanded.
+  // Every new search should reset Data Flow back to collapsed (the new
+  // Transform section above it is the default-open view now) with the
+  // Erin stage pre-selected for whenever it's expanded.
   useEffect(() => {
     setActiveKey(defaultActiveKey(result));
-    setCollapsed(false);
+    setCollapsed(true);
   }, [result]);
 
   const stages = [
