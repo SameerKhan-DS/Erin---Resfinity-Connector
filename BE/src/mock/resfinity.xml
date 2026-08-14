@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ShoppingResponse>
+  <checkIn>2026-08-20</checkIn>
+  <checkOut>2026-08-22</checkOut>
+  <guests>2</guests>
+  <hotels>
+    <hotel>
+      <code>RH1001</code>
+      <name>Hotel Sunshine</name>
+      <rates>
+        <rate>
+          <room_type>Deluxe Room</room_type>
+          <board>Room Only</board>
+          <currency>EUR</currency>
+          <net_price>118.00</net_price>
+          <availability>8</availability>
+        </rate>
+      </rates>
+    </hotel>
+    <hotel>
+      <code>RH1002</code>
+      <name>Ocean Breeze Resort</name>
+      <rates>
+        <rate>
+          <room_type>Superior Room</room_type>
+          <board>Half Board</board>
+          <currency>EUR</currency>
+          <net_price>150.00</net_price>
+          <availability>6</availability>
+        </rate>
+      </rates>
+    </hotel>
+    <hotel>
+      <code>RH1003</code>
+      <name>Sunset Bay Hotel</name>
+      <rates>
+        <rate>
+          <room_type>Family Room</room_type>
+          <board>All Inclusive</board>
+          <currency>EUR</currency>
+          <net_price>210.00</net_price>
+          <availability>4</availability>
+        </rate>
+      </rates>
+    </hotel>
+  </hotels>
+</ShoppingResponse>
