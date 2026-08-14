@@ -1,50 +1,72 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ShoppingResponse>
-  <checkIn>2026-08-20</checkIn>
-  <checkOut>2026-08-22</checkOut>
-  <guests>2</guests>
-  <hotels>
-    <hotel>
-      <code>RH1001</code>
-      <name>Hotel Sunshine</name>
-      <destination>Corfu</destination>
+<!--
+  Shape follows Resfinity's real Hotel Api (Xml) Shopping response:
+  response > transaction > segment[] > hotel@attrs, date@attrs, tags/tag,
+  rates > rate[]@num > name, room@attrs, meal@attrs, occupancy/pax@attrs.
+
+  meal/pax type codes (RO/HB/AI, ADT) and the <price>/<availability>
+  elements are our best-effort convention, not verified against Resfinity's
+  full field-level spec — the doc page we could access confirmed the
+  structural elements/attributes above but not those specific values.
+-->
+<response contract="test.api.resfinity-poc" agency="100000" id="MOCK-0001">
+  <transaction name="hotels" status="OK">
+    <segment>
+      <hotel name="Hotel Sunshine" cat="4" mh="RH1001"/>
+      <date from="2026-08-20" to="2026-08-22"/>
+      <tags>
+        <tag>Corfu</tag>
+      </tags>
       <rates>
-        <rate>
-          <room_type>Deluxe Room</room_type>
-          <board>Room Only</board>
-          <currency>EUR</currency>
-          <net_price>118.00</net_price>
+        <rate num="1">
+          <name>Deluxe Room</name>
+          <room type="Deluxe Room"/>
+          <meal type="RO"/>
+          <occupancy>
+            <pax type="ADT" count="2"/>
+          </occupancy>
+          <price currency="EUR">118.00</price>
           <availability>8</availability>
         </rate>
       </rates>
-    </hotel>
-    <hotel>
-      <code>RH1002</code>
-      <name>Ocean Breeze Resort</name>
-      <destination>Costa Del Sol</destination>
+    </segment>
+    <segment>
+      <hotel name="Ocean Breeze Resort" cat="5" mh="RH1002"/>
+      <date from="2026-08-20" to="2026-08-22"/>
+      <tags>
+        <tag>Costa Del Sol</tag>
+      </tags>
       <rates>
-        <rate>
-          <room_type>Superior Room</room_type>
-          <board>Half Board</board>
-          <currency>EUR</currency>
-          <net_price>150.00</net_price>
+        <rate num="1">
+          <name>Superior Room</name>
+          <room type="Superior Room"/>
+          <meal type="HB"/>
+          <occupancy>
+            <pax type="ADT" count="2"/>
+          </occupancy>
+          <price currency="EUR">150.00</price>
           <availability>6</availability>
         </rate>
       </rates>
-    </hotel>
-    <hotel>
-      <code>RH1003</code>
-      <name>Sunset Bay Hotel</name>
-      <destination>Algarve</destination>
+    </segment>
+    <segment>
+      <hotel name="Sunset Bay Hotel" cat="4" mh="RH1003"/>
+      <date from="2026-08-20" to="2026-08-22"/>
+      <tags>
+        <tag>Algarve</tag>
+      </tags>
       <rates>
-        <rate>
-          <room_type>Family Room</room_type>
-          <board>All Inclusive</board>
-          <currency>EUR</currency>
-          <net_price>210.00</net_price>
+        <rate num="1">
+          <name>Family Room</name>
+          <room type="Family Room"/>
+          <meal type="AI"/>
+          <occupancy>
+            <pax type="ADT" count="2"/>
+          </occupancy>
+          <price currency="EUR">210.00</price>
           <availability>4</availability>
         </rate>
       </rates>
-    </hotel>
-  </hotels>
-</ShoppingResponse>
+    </segment>
+  </transaction>
+</response>

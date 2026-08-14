@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import InfoTooltip from "./InfoTooltip.jsx";
 import JsonPanel from "./JsonPanel.jsx";
 import { ArchiveIcon, CogIcon, GridIcon, CheckBadgeIcon, ChevronDownIcon } from "./icons.jsx";
+import { buildResfinityUnifiedXml } from "../lib/resfinityXml.js";
 
 const STAGE_ICON = { raw: ArchiveIcon, canonical: CogIcon, aggregated: GridIcon, unified: CheckBadgeIcon };
 
@@ -54,9 +55,9 @@ export default function PipelineFlow({ result }) {
       key: "unified",
       type: "unified",
       title: "Unified Response",
-      badge: "JSON",
-      info: "The final response shape returned to the app — status, meta (timing/errors), and the aggregated hotel data.",
-      value: { status: result.status, meta: result.meta, data: result.data },
+      badge: "XML",
+      info: "The final aggregated result serialized in Resfinity's real Hotel Api (Xml) shopping-response shape (response/transaction/segment), ready for a future push.",
+      value: buildResfinityUnifiedXml(result),
     },
   ];
 
@@ -90,11 +91,10 @@ export default function PipelineFlow({ result }) {
                 <div key={stage.key} className="flex items-center gap-1.5 shrink-0 snap-start">
                   <button
                     onClick={() => setActiveKey(isActive ? null : stage.key)}
-                    className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${
-                      isActive
+                    className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium whitespace-nowrap transition-colors ${isActive
                         ? "border-sky-400 bg-sky-50 text-sky-700"
                         : "border-slate-200 bg-slate-50 text-slate-600 hover:border-sky-300 hover:bg-sky-50/50"
-                    }`}
+                      }`}
                   >
                     <Icon width={15} height={15} className="shrink-0" />
                     {stage.title}
