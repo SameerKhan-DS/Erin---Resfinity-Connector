@@ -118,7 +118,7 @@ export default function TransformPanels({
             <ArchiveIcon width={22} height={22} />
           </div>
           <div className="min-w-0">
-            <h2 className="font-semibold text-lg leading-tight truncate">ERIN → SOL → Resfinity Integration</h2>
+            <h2 className="font-semibold text-lg leading-tight truncate">ERIN → Resfinity Integration</h2>
             <p className="text-sm text-slate-300 truncate">Data transformation from ERIN JSON to canonical model to Resfinity XML</p>
           </div>
         </div>

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "search",
+    "label": "Search Bar",
+    "visible": true
+  },
+  {
+    "id": "transform",
+    "label": "ERIN → Resfinity Integration",
+    "visible": true
+  },
+  {
+    "id": "dataFlow",
+    "label": "Data Flow",
+    "visible": false
+  },
+  {
+    "id": "stats",
+    "label": "Summary Stats",
+    "visible": true
+  },
+  {
+    "id": "properties",
+    "label": "Properties",
+    "visible": false
+  }
+]

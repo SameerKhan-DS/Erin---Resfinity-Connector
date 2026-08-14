@@ -19,6 +19,10 @@ export const api = {
   setConnectorEnabled: (id, enabled) =>
     request(`/admin/connectors/${id}`, { method: "PUT", body: JSON.stringify({ enabled }) }),
 
+  listDashboardSections: () => request("/admin/dashboard-sections"),
+  setSectionVisible: (id, visible) =>
+    request(`/admin/dashboard-sections/${id}`, { method: "PUT", body: JSON.stringify({ visible }) }),
+
   listErinArchive: () => request("/admin/erin-archive"),
   getErinArchiveRecord: (id) => request(`/admin/erin-archive/${id}`),
   convertErinRecord: (id) => request(`/admin/erin-archive/${id}/convert`, { method: "POST" }),

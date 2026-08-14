@@ -11,6 +11,7 @@ import TransformSectionSkeleton from "../components/TransformSectionSkeleton.jsx
 import Pagination from "../components/Pagination.jsx";
 import { MapPinIcon, UsersIcon, CalendarIcon, SearchIcon } from "../components/icons.jsx";
 import { api } from "../lib/api.js";
+import { useDashboardSettings } from "../lib/DashboardSettingsContext.jsx";
 
 const defaultForm = {
   location: "",
@@ -38,6 +39,7 @@ const fieldInputClass =
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { isVisible } = useDashboardSettings();
   const [form, setForm] = useState(defaultForm);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -91,6 +93,7 @@ export default function Dashboard() {
     <div>
       <Topbar title="POC Dashboard" subtitle="Generic Supplier Connector Framework (POC)" />
 
+      {isVisible("search") && (
       <form
         onSubmit={handleSearch}
         className="rounded-2xl border border-slate-200 bg-white shadow-sm p-2 mb-6 flex flex-col sm:flex-row items-stretch divide-y sm:divide-y-0 sm:divide-x divide-slate-100"
@@ -150,50 +153,59 @@ export default function Dashboard() {
           </button>
         </div>
       </form>
+      )}
       {error && <p className="text-sm text-red-600 -mt-4 mb-6">{error}</p>}
 
       {loading && (
         <>
-          <TransformSectionSkeleton />
-          <PipelineFlowSkeleton />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <PropertyCardSkeleton key={i} />
-            ))}
-          </div>
+          {isVisible("transform") && <TransformSectionSkeleton />}
+          {isVisible("dataFlow") && <PipelineFlowSkeleton />}
+          {isVisible("properties") && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <PropertyCardSkeleton key={i} />
+              ))}
+            </div>
+          )}
         </>
       )}
 
       {result && !loading && (
         <>
-          <TransformSection result={result} />
-          <PipelineFlow result={result} />
+          {isVisible("transform") && <TransformSection result={result} />}
+          {isVisible("dataFlow") && <PipelineFlow result={result} />}
 
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
-            <StatCard label="Total Hotels" value={result.meta.totalHotels} hint="Across all suppliers" />
-            <StatCard label="Total Rooms" value={totalRooms} hint="Available" />
-            <StatCard
-              label="Best Price"
-              value={bestHotel ? `${bestHotel.currency} ${bestHotel.bestPrice.toFixed(2)}` : "-"}
-            />
-            <StatCard label="Flow Status" value={result.status} hint="All suppliers responded" />
-            <StatCard label="Response Time" value={result.meta.responseTime} />
-          </div>
+          {isVisible("stats") && (
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
+              <StatCard label="Total Hotels" value={result.meta.totalHotels} hint="Across all suppliers" />
+              <StatCard label="Total Rooms" value={totalRooms} hint="Available" />
+              <StatCard
+                label="Best Price"
+                value={bestHotel ? `${bestHotel.currency} ${bestHotel.bestPrice.toFixed(2)}` : "-"}
+              />
+              <StatCard label="Flow Status" value={result.status} hint="All suppliers responded" />
+              <StatCard label="Response Time" value={result.meta.responseTime} />
+            </div>
+          )}
 
-          <div className="flex items-center justify-between mb-3">
-            <h2 className="font-semibold text-slate-800">Properties</h2>
-            <span className="text-sm text-slate-400">
-              {aggregated.hotels.length > 0
-                ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, aggregated.hotels.length)} of ${aggregated.hotels.length} · click a property to view rooms & book`
-                : "Click a property to view rooms & book"}
-            </span>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {pageHotels.map((hotel) => (
-              <PropertyCard key={hotel.id} hotel={hotel} onSelect={() => selectHotel(hotel)} />
-            ))}
-          </div>
-          <Pagination page={page} totalPages={totalPages} onChange={goToPage} />
+          {isVisible("properties") && (
+            <>
+              <div className="flex items-center justify-between mb-3">
+                <h2 className="font-semibold text-slate-800">Properties</h2>
+                <span className="text-sm text-slate-400">
+                  {aggregated.hotels.length > 0
+                    ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, aggregated.hotels.length)} of ${aggregated.hotels.length} · click a property to view rooms & book`
+                    : "Click a property to view rooms & book"}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                {pageHotels.map((hotel) => (
+                  <PropertyCard key={hotel.id} hotel={hotel} onSelect={() => selectHotel(hotel)} />
+                ))}
+              </div>
+              <Pagination page={page} totalPages={totalPages} onChange={goToPage} />
+            </>
+          )}
         </>
       )}
     </div>
