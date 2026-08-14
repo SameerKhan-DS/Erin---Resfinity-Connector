@@ -5,6 +5,7 @@ import StatCard from "../components/StatCard.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
 import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
 import PipelineFlow from "../components/PipelineFlow.jsx";
+import Pagination from "../components/Pagination.jsx";
 import { MapPinIcon, UsersIcon, CalendarIcon, SearchIcon } from "../components/icons.jsx";
 import { api } from "../lib/api.js";
 
@@ -14,6 +15,8 @@ const defaultForm = {
   checkIn: "2026-08-20",
   checkOut: "2026-08-22",
 };
+
+const PAGE_SIZE = 12;
 
 function SearchField({ icon: Icon, label, children }) {
   return (
@@ -36,6 +39,7 @@ export default function Dashboard() {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [page, setPage] = useState(1);
 
   async function handleSearch(e) {
     e.preventDefault();
@@ -44,6 +48,7 @@ export default function Dashboard() {
     try {
       const response = await api.search(form);
       setResult(response);
+      setPage(1);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -54,6 +59,16 @@ export default function Dashboard() {
   const aggregated = result?.pipeline?.aggregated;
   const totalRooms = aggregated?.hotels.reduce((sum, h) => sum + h.rooms.length, 0) ?? 0;
   const bestHotel = aggregated?.hotels[0];
+  const totalPages = aggregated ? Math.ceil(aggregated.hotels.length / PAGE_SIZE) : 0;
+  // The backend already returned and aggregated every matching property —
+  // pagination here is purely about not mounting hundreds of PropertyCards
+  // (each with an image) into the DOM at once.
+  const pageHotels = aggregated?.hotels.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) ?? [];
+
+  function goToPage(p) {
+    setPage(p);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   function selectHotel(hotel) {
     navigate(`/property/${hotel.id}`, {
@@ -140,13 +155,18 @@ export default function Dashboard() {
 
           <div className="flex items-center justify-between mb-3">
             <h2 className="font-semibold text-slate-800">Properties</h2>
-            <span className="text-sm text-slate-400">Click a property to view rooms &amp; book</span>
+            <span className="text-sm text-slate-400">
+              {aggregated.hotels.length > 0
+                ? `Showing ${(page - 1) * PAGE_SIZE + 1}–${Math.min(page * PAGE_SIZE, aggregated.hotels.length)} of ${aggregated.hotels.length} · click a property to view rooms & book`
+                : "Click a property to view rooms & book"}
+            </span>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {aggregated.hotels.map((hotel) => (
+            {pageHotels.map((hotel) => (
               <PropertyCard key={hotel.id} hotel={hotel} onSelect={() => selectHotel(hotel)} />
             ))}
           </div>
+          <Pagination page={page} totalPages={totalPages} onChange={goToPage} />
         </>
       )}
     </div>

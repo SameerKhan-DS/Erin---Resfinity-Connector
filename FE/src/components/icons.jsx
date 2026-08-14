@@ -148,3 +148,85 @@ export function CheckBadgeIcon(props) {
     </svg>
   );
 }
+
+export function DatabaseIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <ellipse cx="12" cy="5" rx="8" ry="3" />
+      <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5" />
+      <path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+    </svg>
+  );
+}
+
+export function ShareIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="6" cy="12" r="2.2" />
+      <circle cx="18" cy="6" r="2.2" />
+      <circle cx="18" cy="18" r="2.2" />
+      <path d="m8 11 8-4M8 13l8 4" />
+    </svg>
+  );
+}
+
+export function CodeIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="m9 8-4 4 4 4M15 8l4 4-4 4" />
+    </svg>
+  );
+}
+
+export function ShieldCheckIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 3 5 6v5c0 4.5 3 7.7 7 9 4-1.3 7-4.5 7-9V6Z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+export function RocketIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M12 2c3 2 5 6 5 10 0 2-1 4-2 5l-1-3h-4l-1 3c-1-1-2-3-2-5 0-4 2-8 5-10Z" />
+      <circle cx="12" cy="10" r="1.5" />
+      <path d="M8 16c-2 1-2 3-2 5 2 0 4 0 5-2M16 16c2 1 2 3 2 5-2 0-4 0-5-2" />
+    </svg>
+  );
+}
+
+export function SpinnerIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="12" cy="12" r="9" opacity="0.25" />
+      <path d="M21 12a9 9 0 0 0-9-9" />
+    </svg>
+  );
+}
+
+export function CloseIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M6 6l12 12M18 6 6 18" />
+    </svg>
+  );
+}
+
+export function PlayIcon(props) {
+  return (
+    <svg {...base} fill="currentColor" stroke="none" {...props}>
+      <path d="M8 5v14l11-7z" />
+    </svg>
+  );
+}
+
+export function RefreshIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M3 12a9 9 0 0 1 15.3-6.4M21 12a9 9 0 0 1-15.3 6.4" />
+      <path d="M18 3v4h-4M6 21v-4h4" />
+    </svg>
+  );
+}
