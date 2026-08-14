@@ -9,6 +9,14 @@ const base = {
   strokeLinejoin: "round",
 };
 
+export function ChevronDownIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="m6 9 6 6 6-6" />
+    </svg>
+  );
+}
+
 export function LogoIcon(props) {
   return (
     <svg {...base} width={20} height={20} {...props}>
@@ -72,6 +80,25 @@ export function ArchiveIcon(props) {
     <svg {...base} {...props}>
       <rect x="3" y="4" width="18" height="4.5" rx="1.2" />
       <path d="M4.5 8.5V19a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5V8.5M10 13h4" />
+    </svg>
+  );
+}
+
+export function UsersIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M2.8 19c.6-3 3-5 6.2-5s5.6 2 6.2 5" />
+      <path d="M16 4.3c1.5.4 2.6 1.7 2.6 3.3 0 1.6-1.1 2.9-2.6 3.3M19 14.3c1.8.6 3.1 2.1 3.6 4.7" />
+    </svg>
+  );
+}
+
+export function SearchIcon(props) {
+  return (
+    <svg {...base} {...props}>
+      <circle cx="11" cy="11" r="7" />
+      <path d="m21 21-4.3-4.3" />
     </svg>
   );
 }

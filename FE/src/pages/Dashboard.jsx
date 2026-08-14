@@ -1,9 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Topbar from "../layout/Topbar.jsx";
-import JsonPanel from "../components/JsonPanel.jsx";
 import StatCard from "../components/StatCard.jsx";
 import PropertyCard from "../components/PropertyCard.jsx";
+import PropertyCardSkeleton from "../components/PropertyCardSkeleton.jsx";
+import PipelineFlow from "../components/PipelineFlow.jsx";
+import { MapPinIcon, UsersIcon, CalendarIcon, SearchIcon } from "../components/icons.jsx";
 import { api } from "../lib/api.js";
 
 const defaultForm = {
@@ -13,13 +15,27 @@ const defaultForm = {
   checkOut: "2026-08-22",
 };
 
+function SearchField({ icon: Icon, label, children }) {
+  return (
+    <div className="flex-1 flex items-center gap-3 px-4 py-2.5">
+      <Icon className="text-slate-400 shrink-0" />
+      <div className="flex-1 min-w-0">
+        <label className="block text-[11px] font-medium text-slate-400 uppercase tracking-wide">{label}</label>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const fieldInputClass =
+  "w-full border-0 p-0 text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-0 bg-transparent";
+
 export default function Dashboard() {
   const navigate = useNavigate();
   const [form, setForm] = useState(defaultForm);
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
-  const [showPipeline, setShowPipeline] = useState(false);
 
   async function handleSearch(e) {
     e.preventDefault();
@@ -49,58 +65,68 @@ export default function Dashboard() {
     <div>
       <Topbar title="POC Dashboard" subtitle="Generic Supplier Connector Framework (POC)" />
 
-      <form onSubmit={handleSearch} className="rounded-xl border border-slate-200 bg-white p-5 mb-6">
-        <h2 className="font-semibold text-slate-800 mb-3">Search Availability</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <label className="text-sm text-slate-600">
-            Location
-            <input
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={form.location}
-              onChange={(e) => setForm({ ...form, location: e.target.value })}
-            />
-          </label>
-          <label className="text-sm text-slate-600">
-            Guests
-            <input
-              type="number"
-              min="1"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={form.guests}
-              onChange={(e) => setForm({ ...form, guests: Number(e.target.value) })}
-            />
-          </label>
-          <label className="text-sm text-slate-600">
-            Check-in
-            <input
-              type="date"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={form.checkIn}
-              onChange={(e) => setForm({ ...form, checkIn: e.target.value })}
-            />
-          </label>
-          <label className="text-sm text-slate-600">
-            Check-out
-            <input
-              type="date"
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={form.checkOut}
-              onChange={(e) => setForm({ ...form, checkOut: e.target.value })}
-            />
-          </label>
-        </div>
-        <button
-          type="submit"
-          disabled={loading}
-          className="mt-4 rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-sm font-medium px-4 py-2"
-        >
-          {loading ? "Searching..." : "Search Availability"}
-        </button>
-        {error && <p className="text-sm text-red-600 mt-2">{error}</p>}
-      </form>
+      <form
+        onSubmit={handleSearch}
+        className="rounded-2xl border border-slate-200 bg-white shadow-sm p-2 mb-6 flex flex-col sm:flex-row items-stretch divide-y sm:divide-y-0 sm:divide-x divide-slate-100"
+      >
+        <SearchField icon={MapPinIcon} label="Location">
+          <input
+            className={fieldInputClass}
+            value={form.location}
+            onChange={(e) => setForm({ ...form, location: e.target.value })}
+          />
+        </SearchField>
+        <SearchField icon={UsersIcon} label="Guests">
+          <input
+            type="number"
+            min="1"
+            className={fieldInputClass}
+            value={form.guests}
+            onChange={(e) => setForm({ ...form, guests: Number(e.target.value) })}
+          />
+        </SearchField>
+        <SearchField icon={CalendarIcon} label="Check-in">
+          <input
+            type="date"
+            className={fieldInputClass}
+            value={form.checkIn}
+            onChange={(e) => setForm({ ...form, checkIn: e.target.value })}
+          />
+        </SearchField>
+        <SearchField icon={CalendarIcon} label="Check-out">
+          <input
+            type="date"
+            className={fieldInputClass}
+            value={form.checkOut}
+            onChange={(e) => setForm({ ...form, checkOut: e.target.value })}
+          />
+        </SearchField>
 
-      {result && (
+        <div className="flex items-center p-1.5 sm:pl-3">
+          <button
+            type="submit"
+            disabled={loading}
+            className="w-full sm:w-auto flex items-center justify-center gap-2 rounded-xl bg-sky-600 hover:bg-sky-700 disabled:opacity-50 text-white text-sm font-medium px-5 py-2.5 transition-colors"
+          >
+            <SearchIcon width={16} height={16} />
+            {loading ? "Searching..." : "Search"}
+          </button>
+        </div>
+      </form>
+      {error && <p className="text-sm text-red-600 -mt-4 mb-6">{error}</p>}
+
+      {loading && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <PropertyCardSkeleton key={i} />
+          ))}
+        </div>
+      )}
+
+      {result && !loading && (
         <>
+          <PipelineFlow result={result} />
+
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-6">
             <StatCard label="Total Hotels" value={result.meta.totalHotels} hint="Across all suppliers" />
             <StatCard label="Total Rooms" value={totalRooms} hint="Available" />
@@ -116,46 +142,11 @@ export default function Dashboard() {
             <h2 className="font-semibold text-slate-800">Properties</h2>
             <span className="text-sm text-slate-400">Click a property to view rooms &amp; book</span>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {aggregated.hotels.map((hotel) => (
               <PropertyCard key={hotel.id} hotel={hotel} onSelect={() => selectHotel(hotel)} />
             ))}
           </div>
-
-          <button
-            className="text-sm font-medium text-sky-600 mb-3"
-            onClick={() => setShowPipeline((v) => !v)}
-          >
-            {showPipeline ? "Hide" : "Show"} technical pipeline (Erin / Resfinity / canonical / aggregated / unified)
-          </button>
-
-          {showPipeline && (
-            <>
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
-                {result.pipeline.connectors.map((c) => (
-                  <JsonPanel
-                    key={c.connectorId}
-                    title={`${c.label} Response`}
-                    badge={c.format.toUpperCase()}
-                    value={c.raw}
-                  />
-                ))}
-                <JsonPanel
-                  title="Canonical Business Model"
-                  badge="JSON"
-                  value={result.pipeline.connectors.map((c) => ({ connector: c.label, ...c.canonical }))}
-                />
-              </div>
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <JsonPanel title="Aggregated Result" badge="JSON" value={aggregated} />
-                <JsonPanel
-                  title="Unified Response (Output)"
-                  badge="JSON"
-                  value={{ status: result.status, meta: result.meta, data: result.data }}
-                />
-              </div>
-            </>
-          )}
         </>
       )}
     </div>
