@@ -2,10 +2,16 @@ import { Router } from "express";
 import { listResponses, getResponse, updateConverted } from "../archive/erinArchive.js";
 import { erinToResfinityXml } from "../archive/erinToResfinityXml.js";
 import { erinTransform } from "../transform/erinTransform.js";
+import { requireLegacyEnabled } from "../sol/legacyGate.js";
 
 const router = Router();
 
-router.get("/erin-archive", async (req, res) => {
+// Per-route, not router.use(requireLegacyEnabled) — same reasoning as
+// admin.js: this router shares the "/api/admin" mount prefix with
+// "/api/admin/sol/*" (SOL's own routes), so a blanket gate here would catch
+// those too when legacy is disabled (see legacyGate.js's own comment and
+// plan.md).
+router.get("/erin-archive", requireLegacyEnabled, async (req, res) => {
   const records = await listResponses();
   // List view omits the full raw payload to keep the response light, but
   // still reports its size so the table can show how large each record is
@@ -19,7 +25,7 @@ router.get("/erin-archive", async (req, res) => {
   );
 });
 
-router.get("/erin-archive/:id", async (req, res) => {
+router.get("/erin-archive/:id", requireLegacyEnabled, async (req, res) => {
   const record = await getResponse(req.params.id);
   if (!record) return res.status(404).json({ message: "Not found" });
   // Computed on read (not stored) so it always reflects the current
@@ -29,7 +35,7 @@ router.get("/erin-archive/:id", async (req, res) => {
   res.json({ ...record, canonical });
 });
 
-router.post("/erin-archive/:id/convert", async (req, res) => {
+router.post("/erin-archive/:id/convert", requireLegacyEnabled, async (req, res) => {
   const record = await getResponse(req.params.id);
   if (!record) return res.status(404).json({ message: "Not found" });
   const xml = erinToResfinityXml(record.rawResponse, record.requestParams);
@@ -38,7 +44,7 @@ router.post("/erin-archive/:id/convert", async (req, res) => {
 });
 
 // Stub: actually pushing to Resfinity's push API is explicitly LATER.
-router.post("/erin-archive/:id/push", (req, res) => {
+router.post("/erin-archive/:id/push", requireLegacyEnabled, (req, res) => {
   res.status(501).json({
     message: "Pushing to Resfinity is not implemented yet — placeholder for a future push-API integration.",
   });

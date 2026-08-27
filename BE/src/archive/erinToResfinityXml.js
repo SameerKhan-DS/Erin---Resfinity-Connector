@@ -1,6 +1,6 @@
 import { pickVillaPrice } from "../transform/erinTransform.js";
 
-function escapeXml(value) {
+export function escapeXml(value) {
   return String(value)
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")

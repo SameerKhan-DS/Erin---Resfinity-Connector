@@ -1,10 +1,18 @@
 import { Router } from "express";
 import { runSearch } from "../connectors/index.js";
 import { aggregate } from "../aggregation/aggregate.js";
+import { requireLegacyEnabled } from "../sol/legacyGate.js";
 
 const router = Router();
 
-router.post("/", async (req, res) => {
+// Per-route, not router.use(requireLegacyEnabled) — this router is mounted
+// at "/api/search", but a blanket router.use() still runs for ANY request
+// Express routes into this router via that mount's prefix match, before it
+// even checks whether a specific route matched. Applying it per-route is
+// the only version that can't accidentally intercept a request meant for a
+// different router (found the hard way — see legacyGate.js's own comment
+// and plan.md).
+router.post("/", requireLegacyEnabled, async (req, res) => {
   const start = Date.now();
   const params = req.body ?? {};
 

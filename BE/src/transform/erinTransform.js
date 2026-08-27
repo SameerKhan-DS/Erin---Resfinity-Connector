@@ -3,7 +3,7 @@ const SUPPLIER_NAME = "ERIN";
 // Curated subset of Erin's ~150 boolean `has*`/flag fields, in display priority
 // order. Keeping this to what's actually useful in a property listing rather
 // than dumping the full flag set.
-const AMENITY_FLAGS = [
+export const AMENITY_FLAGS = [
   ["hasPrivatePool", "Private Pool"],
   ["hasHeatedPool", "Heated Pool"],
   ["hasInfinityPool", "Infinity Pool"],
@@ -29,7 +29,7 @@ const AMENITY_FLAGS = [
   ["allowsPets", "Pet Friendly"],
 ];
 
-function stripHtml(html) {
+export function stripHtml(html) {
   if (!html) return "";
   return html
     .replace(/<[^>]*>/g, " ")

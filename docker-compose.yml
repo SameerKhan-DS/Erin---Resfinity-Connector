@@ -1,0 +1,33 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sol-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sol}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sol}
+      POSTGRES_DB: ${POSTGRES_DB:-sol}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - sol_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sol} -d ${POSTGRES_DB:-sol}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Lightweight DB browser — optional, purely a convenience for inspecting
+  # the canonical model / audit tables while building the POC.
+  adminer:
+    image: adminer:latest
+    container_name: sol-adminer
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  sol_pgdata:

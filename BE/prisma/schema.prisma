@@ -1,0 +1,421 @@
+// SOL canonical data model.
+//
+// Layout mirrors the brief's canonical chain:
+//   Supplier -> Property -> Property Type -> Location -> Availability -> Pricing -> Booking -> Customer/Guest
+// (Product/Accommodation is intentionally collapsed into Property for this
+// POC — see the Property model's comment.)
+// Taxonomy (amenities/pool features/misc features) is a separate multi-valued
+// tag system, not part of the brief's chain.
+// ConnectorConfig is the admin-controlled source/consumer registry (Supplier
+// role); IngestionRun/AuditLog is the monitoring & audit trail (brief point 6).
+//
+// Field choices are pinned to the real ERIN/TTS shapes confirmed against the
+// Solmar-Villas source (villa_response_format.md + TtsWrapperAPI.php), not
+// guessed: pid/stockItemId join key, pence vs. pounds, priceLines[] types,
+// dateDurations[] blackout shape, etc.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ── Sources & consumers ──────────────────────────────────────────────
+
+enum PartyRole {
+  SOURCE // feeds data INTO the canonical model (e.g. ERIN)
+  CONSUMER // projects data OUT of the canonical model (e.g. Resfinity)
+}
+
+enum PartyStatus {
+  ACTIVE
+  INACTIVE
+}
+
+// One row per connector instance, admin-controlled (replaces
+// BE/src/config/connectors.json). A single row can't be both a source and a
+// consumer type today, but the enum leaves room for that later.
+model ConnectorConfig {
+  id        String      @id @default(cuid())
+  type      String // "erin" | "resfinity" | future connector types
+  role      PartyRole
+  label     String
+  enabled   Boolean     @default(true)
+  status    PartyStatus @default(ACTIVE)
+  config    Json? // per-type settings (base URL ref, page size, etc — no secrets)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  properties    Property[]
+  ingestionRuns IngestionRun[]
+
+  @@unique([type, role])
+}
+
+// ── Canonical business data model ────────────────────────────────────
+
+enum LocationLevel {
+  COUNTRY
+  REGION
+  REGION_GROUP
+  RESORT
+}
+
+// Hierarchical: Country -> Region -> Region Group -> Resort (ERIN's
+// des/rn/rn_group/rt chain). Self-referencing so the full chain is one table.
+model Location {
+  id       String        @id @default(cuid())
+  level    LocationLevel
+  name     String
+  parentId String?
+  parent   Location?     @relation("LocationHierarchy", fields: [parentId], references: [id])
+  children Location[]    @relation("LocationHierarchy")
+
+  properties Property[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([level, name])
+}
+
+// A property has exactly ONE type (unlike amenities/features, which are
+// multi-valued tags) — modeled as its own lookup + single FK on Property,
+// the same shape as Location, not as a Taxonomy join. Sourced from ERIN's
+// `category`/`vl_style` (ES) and the outbound feed's `PropertyType`
+// ("Villa,Detached") / `VillaType` ("Luxury") fields.
+model PropertyType {
+  id       String  @id @default(cuid())
+  category String // "Villa" — primary type
+  subType  String? // "Detached" — second part of outbound PropertyType list
+  tier     String? // "Luxury" — ERIN vl_style / outbound VillaType
+
+  properties Property[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([category, subType, tier])
+}
+
+enum TaxonomyKind {
+  AMENITY // ERIN `amenities` / has* flags
+  POOL_FEATURE // ERIN `pool_features`
+  FEATURE // ERIN `features[]` (tid/name/hide)
+}
+
+// Amenities/pool features/misc features — genuinely multi-valued tags, one
+// lookup table disambiguated by `kind`. Property Type is NOT here — see
+// the dedicated PropertyType model above.
+model Taxonomy {
+  id   String       @id @default(cuid())
+  kind TaxonomyKind
+  name String
+
+  properties PropertyTaxonomy[]
+
+  @@unique([kind, name])
+}
+
+model PropertyTaxonomy {
+  propertyId String
+  taxonomyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  taxonomy   Taxonomy @relation(fields: [taxonomyId], references: [id], onDelete: Cascade)
+
+  @@id([propertyId, taxonomyId])
+}
+
+enum PropertyStatus {
+  ACTIVE
+  INACTIVE
+}
+
+// The villa/accommodation itself. Kept as ONE canonical entity per property
+// (simplified for the POC) — accommodation-only vs. package is a flag on
+// Pricing, not a second Product row (see Pricing.isPackage below).
+model Property {
+  id             String          @id @default(cuid())
+  supplierId     String
+  supplier       ConnectorConfig @relation(fields: [supplierId], references: [id])
+  locationId     String?
+  location       Location?       @relation(fields: [locationId], references: [id])
+  propertyTypeId String?
+  propertyType   PropertyType?   @relation(fields: [propertyTypeId], references: [id])
+
+  name        String
+  description String? @db.Text
+  errata      String? @db.Text
+
+  bedrooms     Int?
+  bathrooms    Int?
+  maxOccupancy Int?
+
+  latitude  Float?
+  longitude Float?
+
+  distanceBeachM      Float? // normalized to meters at canonicalization time
+  distanceAirportM    Float?
+  distanceRestaurantM Float?
+  distanceShopM       Float?
+  distanceGolfM       Float?
+  distanceCentreM     Float?
+
+  images Json? // string[] of resolved (CDN-prefixed) URLs
+
+  checkInTime  String?
+  checkOutTime String?
+
+  status PropertyStatus @default(ACTIVE)
+
+  // Last raw ingested payload for this property, kept for traceability/
+  // re-canonicalization without re-fetching — not the source of truth for
+  // reads, the typed columns above are.
+  rawSnapshot Json?
+
+  taxonomies   PropertyTaxonomy[]
+  pricing      Pricing[]
+  availability Availability[]
+  bookings     Booking[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([supplierId])
+  @@index([locationId])
+  @@index([propertyTypeId])
+}
+
+// Traces every canonical row back to its source-system key(s) — required
+// because the join between ERIN's content search and its pricing/blackout
+// calls is done on stockItemId/pid, and future suppliers will have their own
+// id schemes entirely.
+model ExternalIdentifier {
+  id         String @id @default(cuid())
+  entityType String // "property" | "location"
+  entityId   String
+  supplierId String
+  key        String // "stockItemId" | "pid" | "nid" | ...
+  value      String
+
+  createdAt DateTime @default(now())
+
+  @@unique([supplierId, key, value])
+  @@index([entityType, entityId])
+}
+
+// One row per priced stay (property x date x duration x package flag).
+// Sourced from ERIN's /api/search/prices (PRICE_BREAKDOWN) response —
+// priceLines[] kept verbatim in lineItems for audit, totals precomputed the
+// same way the real frontend does (UNIT_PRICE / SUPPLEMENT+SURCHARGE minus
+// Damage Waiver / *DISCOUNT*).
+model Pricing {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  date     DateTime // targetDate / `from`
+  duration Int // nights
+  currency String   @default("GBP")
+
+  isPackage Boolean @default(false) // accommodationOnlyPrices vs packagePrices
+
+  basePrice  Decimal @db.Decimal(10, 2) // normalized to major currency units
+  supplement Decimal @default(0) @db.Decimal(10, 2)
+  discount   Decimal @default(0) @db.Decimal(10, 2)
+  totalPrice Decimal @db.Decimal(10, 2)
+
+  occupancyAdults   Int?
+  occupancyChildren Int?
+  occupancyInfants  Int?
+
+  lineItems Json? // raw priceLines[] {type, description, total}
+
+  sourceFetchedAt DateTime @default(now())
+  createdAt       DateTime @default(now())
+
+  @@unique([propertyId, date, duration, isPackage])
+}
+
+// One row per property x date x duration from ERIN's blackout-dates call.
+// Absence of a row does NOT mean unavailable — only dates ERIN has actually
+// returned are recorded; the projection layer treats "no row" as "unknown".
+model Availability {
+  id         String   @id @default(cuid())
+  propertyId String
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+
+  date        DateTime
+  duration    Int
+  isAvailable Boolean  @default(true)
+
+  fetchedAt DateTime @default(now())
+
+  @@unique([propertyId, date, duration])
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+
+model Booking {
+  id         String    @id @default(cuid())
+  propertyId String
+  property   Property  @relation(fields: [propertyId], references: [id])
+  customerId String?
+  customer   Customer? @relation(fields: [customerId], references: [id])
+
+  reference String        @unique // e.g. DUMMY######
+  checkIn   DateTime
+  checkOut  DateTime
+  guests    Int
+  status    BookingStatus @default(PENDING)
+
+  totalPrice Decimal? @db.Decimal(10, 2)
+  currency   String   @default("GBP")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Customer {
+  id    String  @id @default(cuid())
+  name  String
+  email String?
+  phone String?
+
+  bookings Booking[]
+
+  createdAt DateTime @default(now())
+}
+
+// ── Consumer identity & access control (Phase 9) ─────────────────────
+
+// A real external party (Solmar, Resfinity) with credentials — distinct
+// from ConnectorConfig(role=CONSUMER), which represents a *format*
+// ("canonical"/"resfinity"), not an identity. Solmar and Resfinity are who's
+// asking; canonical/resfinity is what shape they get back — two different
+// concepts that looked like one when nobody was actually authenticating.
+model Consumer {
+  id               String    @id @default(cuid())
+  name             String // "Solmar", "Resfinity"
+  clientId         String    @unique // public, e.g. "sol_9f2a1c3e..."
+  clientSecretHash String // bcrypt hash — plaintext is NEVER stored
+  defaultFormat    String // "canonical" | "resfinity" — validated against the
+  // format registry at request time, not a DB enum (formats are
+  // runtime-registered, same reasoning as ConnectorConfig.type)
+  enabled          Boolean   @default(true)
+  lastUsedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  projectionRuns IngestionRun[] // every request this consumer actually made
+
+  // Backstop, not the primary defense — the route does a case-insensitive
+  // pre-check first (this constraint is still case-sensitive), so this is
+  // here for the race-condition case the pre-check can't fully close.
+  @@unique([name])
+}
+
+// ── Admin identity & access control (Phase 10) ────────────────────────
+
+// A real internal admin with a login, distinct from SOL_INTERNAL_ADMIN_TOKEN
+// (which stays exactly what it always was: the FE's own bypass for testing
+// the CONSUMER auth path, unrelated to this). Session-based, not JWT —
+// this is the highest-privilege surface in the app (real ERIN calls, real
+// consumer secret rotation), so instant revocability mattered more than
+// stateless scaling — see plan.md's Phase 10 for the full reasoning.
+model Admin {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  name         String
+  passwordHash String // bcrypt (native) — never plaintext, same reasoning as Consumer.clientSecretHash
+  enabled      Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+
+  sessions      Session[]
+  ingestionRuns IngestionRun[] // every admin-triggered run this admin actually ran — mirrors Consumer.projectionRuns
+}
+
+// The session id itself IS the cookie value — an unguessable cuid, same
+// trust model as Consumer.clientId being safe to use as a public identifier.
+model Session {
+  id        String   @id @default(cuid())
+  adminId   String
+  admin     Admin    @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  // Cascade here, deliberately the OPPOSITE choice from AuditLog->IngestionRun
+  // (no onDelete, Restrict) — a session has no meaning without its admin, and
+  // disabling/deleting an admin SHOULD silently take every session with it.
+  @@index([adminId])
+}
+
+// ── Monitoring & audit (point 6) ─────────────────────────────────────
+
+enum RunStatus {
+  RUNNING
+  SUCCESS
+  PARTIAL_FAILURE
+  FAILED
+}
+
+// One row per ingestion or projection pass — the top-level unit correlation
+// IDs hang off. "operation" distinguishes which of the 3 ERIN calls (or a
+// consumer projection request) this run represents.
+model IngestionRun {
+  id            String          @id @default(cuid())
+  correlationId String          @unique
+  connectorId   String
+  connector     ConnectorConfig @relation(fields: [connectorId], references: [id])
+  consumerId    String? // set for projection requests made by an authenticated Consumer
+  consumer      Consumer?       @relation(fields: [consumerId], references: [id])
+  adminId       String? // set for ingestion runs triggered by a logged-in Admin (Phase 10)
+  admin         Admin?          @relation(fields: [adminId], references: [id])
+
+  operation String // "search" | "detail_pricing" | "blackout_dates" | "projection:resfinity"
+  status    RunStatus @default(RUNNING)
+
+  requestParams   Json?
+  recordsFetched  Int     @default(0)
+  recordsUpserted Int     @default(0)
+  recordsFailed   Int     @default(0)
+  errorMessage    String?
+
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  auditLogs AuditLog[]
+
+  @@index([connectorId, operation])
+}
+
+// Fine-grained stage-by-stage trail within a run (ingest -> canonicalize ->
+// rules -> persist -> project), so a single request can be traced end to
+// end by correlationId even across the ingestion/projection boundary.
+model AuditLog {
+  id             String        @id @default(cuid())
+  correlationId  String
+  ingestionRunId String?
+  ingestionRun   IngestionRun? @relation(fields: [ingestionRunId], references: [id])
+
+  stage  String // "ingest" | "canonicalize" | "rules" | "persist" | "project"
+  source String // "erin" | "resfinity" | ...
+  status String // "received" | "processing" | "success" | "error"
+
+  message  String?
+  metadata Json?
+
+  createdAt DateTime @default(now())
+
+  @@index([correlationId])
+  @@index([createdAt])
+}

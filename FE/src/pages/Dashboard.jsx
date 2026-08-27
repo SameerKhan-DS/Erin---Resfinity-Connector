@@ -84,7 +84,7 @@ export default function Dashboard() {
   }
 
   function selectHotel(hotel) {
-    navigate(`/property/${hotel.id}`, {
+    navigate(`/legacy/property/${hotel.id}`, {
       state: { hotel, search: { checkIn: form.checkIn, checkOut: form.checkOut, guests: form.guests } },
     });
   }

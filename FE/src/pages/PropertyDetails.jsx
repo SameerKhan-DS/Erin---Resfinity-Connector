@@ -34,7 +34,7 @@ export default function PropertyDetails() {
           </p>
           <button
             className="rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-sm font-medium px-4 py-2"
-            onClick={() => navigate("/")}
+            onClick={() => navigate("/legacy")}
           >
             Back to search
           </button>
@@ -51,7 +51,7 @@ export default function PropertyDetails() {
     .join(", ");
 
   function bookRoom(room) {
-    navigate("/booking", {
+    navigate("/legacy/booking", {
       state: {
         hotelId: hotel.id,
         hotelName: hotel.name,

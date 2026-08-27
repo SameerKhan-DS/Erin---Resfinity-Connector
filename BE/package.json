@@ -6,9 +6,18 @@
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon --ignore data/ src/server.js",
-    "start": "node src/server.js"
+    "start": "node src/server.js",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:studio": "prisma studio",
+    "sol:ingest-stub": "node src/sol/runStubIngestion.js",
+    "sol:ingest-erin": "node src/sol/runErinIngestion.js",
+    "sol:loadtest": "node scripts/loadtest/projectionLoadTest.js",
+    "sol:create-admin": "node src/sol/createAdmin.js"
   },
   "dependencies": {
+    "@prisma/client": "^5.20.0",
+    "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^4.19.2",
@@ -17,6 +26,8 @@
     "nanoid": "^5.0.7"
   },
   "devDependencies": {
-    "nodemon": "^3.1.4"
+    "autocannon": "^8.0.0",
+    "nodemon": "^3.1.4",
+    "prisma": "^5.20.0"
   }
 }
